@@ -1,0 +1,40 @@
+# Build
+build/
+out/
+.gradle/
+**/build/
+**/out/
+**/.gradle/
+
+# IntelliJ
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# VS Code
+.vscode/
+
+# Eclipse
+.classpath
+.project
+.settings/
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
+
+# Secrets / env
+.env
+.env.*
+!.env.example
+**/application-local.yml
+**/application-local.yaml
+
+# Editor / tooling internals
+.claude/
+
+# PDF / 변환 산출물
+*.pdf

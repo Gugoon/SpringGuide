@@ -1,0 +1,12 @@
+spring:
+  config:
+    activate:
+      on-profile: dev
+
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:blogapi}?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+    username: ${DB_USERNAME:blogapi}
+    password: ${DB_PASSWORD:blogapi}
+  jpa:
+    show-sql: true
+    database-platform: org.hibernate.dialect.MySQLDialect

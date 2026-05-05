@@ -1,0 +1,9 @@
+spring:
+  application:
+    name: quote-api
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  port: 8080

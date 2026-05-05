@@ -1,0 +1,22 @@
+services:
+  db:
+    image: mysql:8.4
+    container_name: blogapi-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: ${DB_NAME:-blogapi}
+      MYSQL_USER: ${DB_USERNAME:-blogapi}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-blogapi}
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    volumes:
+      - mysqldata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-prootpass"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  mysqldata:

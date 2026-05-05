@@ -1,0 +1,19 @@
+spring:
+  config:
+    activate:
+      on-profile: dev
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:noteapi}
+    username: ${DB_USERNAME:noteapi}
+    password: ${DB_PASSWORD:noteapi}
+    hikari:
+      connection-timeout: 60000      # DB가 늦게 ready되어도 60초까지 재시도
+  jpa:
+    show-sql: true
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+
+logging:
+  level:
+    org.springframework.web: INFO
+    org.hibernate.SQL: DEBUG
