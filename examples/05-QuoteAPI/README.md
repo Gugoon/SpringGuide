@@ -7,7 +7,7 @@ DB 없이 `@RestController`, `@PathVariable`, `@RequestBody`, `@Valid`, `Problem
 ## 실행
 
 ```bash
-gradle wrapper --gradle-version=8.10
+gradle wrapper --gradle-version=8.14.5
 ./gradlew bootRun
 ```
 

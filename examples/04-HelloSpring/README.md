@@ -5,7 +5,7 @@
 ## 실행
 
 ```bash
-gradle wrapper --gradle-version=8.10
+gradle wrapper --gradle-version=8.14.5
 ./gradlew bootRun
 ```
 

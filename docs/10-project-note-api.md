@@ -39,16 +39,16 @@ User (1) ─────< (N) Note
   └─ updatedAt   └─ updatedAt
 ```
 
-### 10.1.4 기술 스택 (2026-05 기준)
+### 10.1.4 기술 스택 (2026-06-10 기준)
 
-- Spring Boot 4.0.6
+- Spring Boot 4.0.7
 - Kotlin 2.2.21 + Java 21
 - Spring Data JPA + Hibernate 7.2
 - Spring Security 7
 - JJWT 0.13.0
 - PostgreSQL 17 (Docker Compose)
-- Flyway 4.0.x
-- Gradle 8.x Kotlin DSL
+- Flyway 11 (Boot 4.0.x가 flyway-core 11.14.1을 관리)
+- Gradle 8.14 이상(8.x) 또는 9.x, Kotlin DSL
 
 ### 10.1.5 최종 디렉토리 구조
 
@@ -165,7 +165,7 @@ cd ~/work/note-api
 curl https://start.spring.io/starter.tgz \
     -d type=gradle-project-kotlin \
     -d language=kotlin \
-    -d bootVersion=4.0.6 \
+    -d bootVersion=4.0.7 \
     -d javaVersion=21 \
     -d groupId=com.example \
     -d artifactId=note-api \
@@ -188,7 +188,8 @@ ls
 Initializr가 만든 `build.gradle.kts`를 열어 다음 두 가지를 추가합니다.
 
 1. `kotlin("plugin.jpa")` 플러그인이 자동 추가되었는지 확인 (data-jpa를 골랐으니 자동)
-2. JJWT 의존성 추가
+2. `allOpen` 블록 추가 — `kotlin("plugin.jpa")`는 no-arg 생성자만 만들 뿐 `@Entity` 클래스를 `open`으로 열지 않는다. Hibernate가 지연 로딩 프록시를 만들려면 JPA 애노테이션을 `allOpen`에 등록해야 한다. (`kotlin("plugin.spring")`의 spring 프리셋은 `@Entity`를 열지 않으므로 이 블록이 별도로 필요하다.)
+3. JJWT 의존성 추가
 
 수정된 전체 `build.gradle.kts`:
 
@@ -197,12 +198,18 @@ plugins {
     kotlin("jvm") version "2.2.21"
     kotlin("plugin.spring") version "2.2.21"
     kotlin("plugin.jpa") version "2.2.21"
-    id("org.springframework.boot") version "4.0.6"
+    id("org.springframework.boot") version "4.0.7"
     id("io.spring.dependency-management") version "1.1.7"
 }
 
 group = "com.example"
 version = "0.0.1-SNAPSHOT"
+
+allOpen {
+    annotation("jakarta.persistence.Entity")
+    annotation("jakarta.persistence.MappedSuperclass")
+    annotation("jakarta.persistence.Embeddable")
+}
 
 java {
     toolchain {
@@ -228,7 +235,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.flywaydb:flyway-database-postgresql")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
+    implementation("tools.jackson.module:jackson-module-kotlin")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
 
     // JJWT 0.13.0
@@ -239,6 +246,7 @@ dependencies {
     runtimeOnly("org.postgresql:postgresql")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.springframework.security:spring-security-test")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
@@ -1281,12 +1289,12 @@ curl -i -X DELETE "http://localhost:8080/api/v1/notes/$NOTE_ID" \
 ```kotlin
 package com.example.noteapi.note
 
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.json.JsonMapper
 import com.example.noteapi.user.UserRepository
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.http.MediaType
 import org.springframework.test.context.ActiveProfiles
@@ -1300,7 +1308,7 @@ import org.springframework.test.web.servlet.post
 @ActiveProfiles("dev")
 class NoteEndToEndTest(
     @Autowired val mockMvc: MockMvc,
-    @Autowired val mapper: ObjectMapper,
+    @Autowired val mapper: JsonMapper,
     @Autowired val userRepository: UserRepository,
     @Autowired val noteRepository: NoteRepository,
 ) {

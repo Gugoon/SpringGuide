@@ -63,7 +63,10 @@ done
 set -a && source .env && set +a
 
 # 6) Gradle Wrapper 생성 (한 번만)
-gradle wrapper --gradle-version=8.10
+#    Initializr가 만든 프로젝트에는 이미 호환 래퍼(Gradle 9.5.1)가 포함되어 있으므로
+#    보통 이 단계는 건너뛰어도 된다. 재생성이 필요하면 Boot 4.0.x 플러그인이
+#    요구하는 Gradle 8.14 이상(8.x) 또는 9.x 를 지정해야 한다.
+gradle wrapper --gradle-version=8.14.5
 
 # 7) 부팅
 ./gradlew bootRun --args='--spring.profiles.active=dev'

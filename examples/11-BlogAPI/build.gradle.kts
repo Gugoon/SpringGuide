@@ -2,7 +2,7 @@ plugins {
     kotlin("jvm") version "2.2.21"
     kotlin("plugin.spring") version "2.2.21"
     kotlin("plugin.jpa") version "2.2.21"
-    id("org.springframework.boot") version "4.0.6"
+    id("org.springframework.boot") version "4.0.7"
     id("io.spring.dependency-management") version "1.1.7"
 }
 
@@ -17,6 +17,14 @@ kotlin {
     compilerOptions { freeCompilerArgs.addAll("-Xjsr305=strict") }
 }
 
+// kotlin("plugin.jpa")는 no-arg 생성자만 만들 뿐, 클래스를 open으로 열지 않는다.
+// Hibernate가 지연 로딩 프록시를 만들 수 있도록 JPA 어노테이션을 allOpen에 추가한다.
+allOpen {
+    annotation("jakarta.persistence.Entity")
+    annotation("jakarta.persistence.MappedSuperclass")
+    annotation("jakarta.persistence.Embeddable")
+}
+
 repositories { mavenCentral() }
 
 dependencies {
@@ -27,7 +35,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.flywaydb:flyway-mysql")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
+    implementation("tools.jackson.module:jackson-module-kotlin")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
 
     // JJWT 0.13.0

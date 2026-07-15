@@ -15,7 +15,7 @@
 ## 실행
 
 ```bash
-gradle wrapper --gradle-version=8.10
+gradle wrapper --gradle-version=9.5.1   # Spring Boot 4.0.x는 Gradle 8.14 이상(8.x) 또는 9.x 필요
 ./gradlew bootRun
 ```
 

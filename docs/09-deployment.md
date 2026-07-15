@@ -107,7 +107,7 @@ import org.springframework.boot.gradle.tasks.bundling.BootBuildImage
 
 tasks.named<BootBuildImage>("bootBuildImage") {
     imageName.set("ghcr.io/myorg/hello-spring:${project.version}")
-    builder.set("paketobuildpacks/builder-jammy-base:latest")     // Ubuntu 22.04 Jammy
+    builder.set("paketobuildpacks/builder-jammy-base:latest")     // Ubuntu 22.04 Jammy(셸 포함) — 기본값 대신 명시적으로 선택
 
     environment.set(
         mapOf(
@@ -118,7 +118,7 @@ tasks.named<BootBuildImage>("bootBuildImage") {
 }
 ```
 
-> Spring Boot 3.2부터 **Jammy**(Ubuntu 22.04) 빌더가 기본입니다(이전 Bionic은 EOL).
+> Spring Boot 3.4부터 기본 빌더가 `paketobuildpacks/builder-noble-java-tiny:latest`(Ubuntu 24.04 Noble, 셸 없는 경량 이미지)로 바뀌었습니다. 위 예시처럼 `builder-jammy-base`를 명시하는 것은 셸과 더 완전한 rootfs가 필요할 때(디버깅 등)의 유효한 opt-in입니다. 아무것도 지정하지 않으면 noble-java-tiny 기본값이 쓰입니다.
 
 ### 9.4.3 레지스트리에 푸시
 
@@ -240,7 +240,7 @@ EXPOSE 8080
 # JVM 옵션은 환경 변수로
 ENV JAVA_OPTS="-XX:MaxRAMPercentage=75.0 -XX:+UseG1GC -Djava.security.egd=file:/dev/./urandom"
 
-ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar org.springframework.boot.loader.launch.JarLauncher"]
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS org.springframework.boot.loader.launch.JarLauncher"]
 ```
 
 ### 9.5.3 한 줄씩 해설
@@ -249,6 +249,7 @@ ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar org.springframew
 - **`eclipse-temurin:21-jdk`** vs **`eclipse-temurin:21-jre`**: 빌드는 JDK 필요, 실행은 JRE만으로 충분 → **이미지 크기 ~50% 절감**
 - **`./gradlew dependencies --no-daemon || true`**: 의존성 다운로드만 먼저 → 다음 빌드부터 이 레이어 캐시
 - **`java -Djarmode=tools -jar app.jar extract --layers --launcher`**: Spring Boot 3.2+의 새 jarmode. 이전의 `Djarmode=layertools`도 동작하지만 deprecated되어 더 이상 권장되지 않음
+- **`ENTRYPOINT`에 `-jar`가 없는 이유**: 레이어를 추출해 `/app` 아래에 펼쳐 넣었으므로 `app.jar` 파일 자체는 런타임 스테이지에 존재하지 않습니다. 펼쳐진 레이아웃은 `JarLauncher` 클래스를 직접 실행해 구동합니다(`-jar app.jar` 사용 시 `Unable to access jarfile` 에러).
 - **비root 사용자(`spring`)**: 보안 best practice
 - **`MaxRAMPercentage=75.0`**: 컨테이너 메모리의 75%를 힙으로 사용 (오버헤드 25% 여유)
 - **`G1GC`**: Java 9+ 기본 GC, 대부분의 워크로드에 적절
@@ -384,13 +385,22 @@ railway login
    - `JWT_SECRET=...`
    - `SPRING_PROFILES_ACTIVE=prod`
    - `JAVA_OPTS=-XX:MaxRAMPercentage=75.0`
-4. **Add Service → Database → PostgreSQL** 클릭. Railway가 자동으로 `DATABASE_URL`, `PGHOST`, `PGUSER` 등을 주입
+4. **Add Service → Database → PostgreSQL** 클릭. PostgreSQL 서비스에 `DATABASE_URL`, `PGHOST`, `PGUSER` 등이 정의됩니다.
+   - **주의**: Railway는 더 이상 DB 자격 증명을 다른 서비스에 자동 주입하지 않습니다(플러그인 변수 자동 주입은 deprecated). 앱 서비스의 **Variables** 탭에서 참조 변수(reference variables)를 명시적으로 추가해야 합니다:
+     ```
+     PGHOST=${{Postgres.PGHOST}}
+     PGPORT=${{Postgres.PGPORT}}
+     PGUSER=${{Postgres.PGUSER}}
+     PGPASSWORD=${{Postgres.PGPASSWORD}}
+     PGDATABASE=${{Postgres.PGDATABASE}}
+     ```
+     (`Postgres`는 실제 PostgreSQL 서비스 이름으로 대체.) 이 참조를 추가하지 않으면 `${PGHOST}` 등이 해석되지 않아 앱이 기동에 실패합니다.
 5. Settings → Networking에서 **Generate Domain** 클릭 → `xxx.up.railway.app` 도메인 발급
 6. 다음 push가 일어나면 자동 빌드·배포
 
 ### 9.7.3 Railway가 주입하는 환경 변수 활용
 
-PostgreSQL을 추가하면 다음이 자동 주입됩니다.
+PostgreSQL 서비스에는 다음 변수들이 정의됩니다(단, 앞서 설명했듯 앱 서비스에서 `${{Postgres.*}}` 참조 변수로 명시적으로 끌어와야 합니다).
 
 ```
 DATABASE_URL=postgres://user:pass@host:5432/dbname
@@ -419,7 +429,15 @@ spring:
 
 ### 9.7.4 Railway가 주입하는 PORT
 
-Railway는 `PORT` 환경 변수를 내려보냅니다. Spring Boot의 relaxed binding이 자동으로 `server.port`로 매핑하므로 별도 설정 불필요합니다.
+Railway는 `PORT` 환경 변수를 내려보냅니다. 하지만 Spring Boot의 relaxed binding은 정규 형태인 `SERVER_PORT`만 `server.port`에 바인딩하며, 맨 `PORT` 변수는 `server.port`로 매핑되지 **않습니다**. 따라서 명시적으로 설정해야 합니다. `application-prod.yml`에 다음을 추가하세요.
+
+```yaml
+server:
+  port: ${PORT:8080}   # Railway가 내려보내는 PORT 사용, 없으면 8080
+  address: 0.0.0.0     # 모든 인터페이스에 바인딩
+```
+
+(또는 Railway Variables에 `SERVER_PORT`를 직접 지정.) 이 설정이 없으면 앱은 기본 8080에서 리스닝하는데 Railway는 `$PORT`로 헬스체크·라우팅하므로 `Application failed to respond` 오류가 납니다.
 
 ### 9.7.5 비용
 
@@ -618,6 +636,9 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write        # GITHUB_TOKEN이 GHCR에 push하려면 필요 (기본은 read-only)
 
     steps:
       - uses: actions/checkout@v4
@@ -637,16 +658,21 @@ jobs:
       - name: Build jar
         run: ./gradlew bootJar
 
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Build and push Docker image (GHCR)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           push: true
           tags: |
             ghcr.io/${{ github.repository_owner }}/myapp:latest
             ghcr.io/${{ github.repository_owner }}/myapp:${{ github.sha }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
 ```
 
 이 워크플로는 push마다:
@@ -674,13 +700,19 @@ src/main/resources/
 
 ### 9.11.2 시크릿 주입 우선순위
 
+Spring Boot의 실제 외부화 설정(externalized config) 우선순위는 **높은 것부터 낮은 것** 순으로 다음과 같습니다.
+
 ```
-1. CI/CD 환경 변수      ← GitHub Actions Secrets, AWS Secrets Manager 등
-2. 런타임 환경 변수      ← Railway Variables, ECS Task Definition
-3. 명령줄 인자           ← --jwt.secret=...
-4. 외부 application.yml  ← 같은 디렉토리의 application.yml은 임베디드보다 우선
-5. 임베디드 application.yml (코드 내)
+1. 명령줄 인자              ← --jwt.secret=...        (가장 높음)
+2. 시스템 프로퍼티(-D)       ← -Djwt.secret=...
+3. OS 환경 변수             ← Railway Variables, ECS Task Definition
+4. 외부 application.yml     ← jar 밖, 같은 디렉토리 (프로필별 포함)
+5. 임베디드 application.yml  ← jar 안 (코드 내, 가장 낮음)
 ```
+
+즉 **명령줄 인자가 환경 변수보다 우선순위가 높습니다**(그 반대가 아님).
+
+> **CI/CD 시크릿은 별도**: GitHub Actions Secrets, AWS Secrets Manager는 그 자체로 Spring의 프로퍼티 소스가 아닙니다. 빌드/배포 파이프라인이 이 값들을 런타임 **환경 변수**(위 3번)로 전달해 주는 것이며, 위 우선순위 목록에 직접 들어가지 않습니다.
 
 ### 9.11.3 운영 권장
 
@@ -741,7 +773,20 @@ JVM 힙이 컨테이너 메모리를 넘은 것. `-XX:MaxRAMPercentage=75.0`(기
 
 ### 9.13.2 첫 요청이 매우 느림
 
-JVM warm-up 때문. **Class Data Sharing (CDS)** 또는 **AOT**로 개선 가능. Spring Boot 3.3+의 **CDS 자동 생성**(`-Dspring.aot.enabled=true`)이 가장 단순.
+JVM warm-up 때문. **Class Data Sharing (CDS)** 또는 **AOT**로 개선 가능합니다. 단, 이 둘은 서로 다른 최적화입니다.
+
+- **CDS (Spring Boot 3.3+)**: 클래스 로딩을 미리 저장한 아카이브를 사용합니다. `-Dspring.aot.enabled=true`는 CDS 아카이브를 만들지 **않습니다**(그건 AOT 컨텍스트 초기화 코드 생성 플래그). CDS는 다음 3단계로 준비합니다.
+  ```bash
+  # 1) jar 펼치기
+  java -Djarmode=tools -jar app.jar extract --destination application
+  # 2) 훈련 실행 → 아카이브 생성
+  java -XX:ArchiveClassesAtExit=application.jsa -Dspring.context.exit=onRefresh \
+      -jar application/app.jar
+  # 3) 아카이브를 사용해 기동
+  java -XX:SharedArchiveFile=application.jsa -jar application/app.jar
+  ```
+  Buildpacks를 쓴다면 `BP_JVM_CDS_ENABLED=true` 하나로 위 과정을 대신할 수 있습니다. (Spring Boot 4는 추가로 JVM AOT 캐시도 지원.)
+- **AOT (`-Dspring.aot.enabled=true`)**: 애플리케이션 컨텍스트 초기화 코드를 빌드 시점에 생성해 기동을 앞당기는 별개의 최적화입니다.
 
 ### 9.13.3 Railway 빌드가 timeout
 

@@ -10,26 +10,26 @@
 
 - **대상 독자**: Kotlin에 익숙한 Android 개발자, 백엔드 개발은 처음인 분
 - **학습 방식**: 이론 → 개별 요소 실습 → 종합 프로젝트 2개
-- **집필 기준**: 2026년 5월 시점의 최신 공식 문서 (Spring Boot 4.0.6, Kotlin 2.2 baseline, Java 17 최소 / 21 LTS 권장)
+- **집필 기준**: 2026년 6월 시점의 최신 공식 문서 (Spring Boot 4.0.7, Kotlin 2.2 baseline, Java 17 최소 / 21 LTS 권장)
 
-## 사용 기술 스택 (2026-05 기준)
+## 사용 기술 스택 (2026-06 기준)
 
 | 구성요소 | 버전 |
 |----------|------|
 | Java (JVM) | **17 LTS 이상** (Java 21·25 권장. Spring Boot 4.0은 26까지 호환) |
 | Kotlin | 2.2.x (Spring Boot 4.0 baseline). 2.3.x 호환 |
-| Spring Boot | **4.0.6** (2026-04 출시. OSS 지원 ~2026-12-31) |
+| Spring Boot | **4.0.7** (2026-06-10 출시. OSS 지원 ~2026-12-31) |
 | Spring Framework | 7.0.7 이상 (Spring Boot 4.0 동봉) |
 | Spring Data JPA | Spring Boot 4.0 BOM이 관리 (Hibernate **7.2.x**) |
 | Spring Security | **7.0.x** (Spring Boot 4.0 BOM이 관리) |
 | Jackson | 3.x (Spring Boot 4.0 기본) |
 | Servlet API | 6.1 (Jakarta EE 11) |
-| Flyway | `spring-boot-starter-flyway` 4.0.x (Spring Boot 버전과 동기) |
+| Flyway | Flyway 11 (11.14.1, Spring Boot 4.0 BOM이 관리) |
 | JJWT (jjwt-api / -impl / -jackson) | 0.13.0 |
-| 빌드 도구 | Gradle 8.x (Kotlin DSL) |
+| 빌드 도구 | Gradle 8.14 이상 또는 9.x (Kotlin DSL) |
 | 동시성 모델 | 동기 + `@Transactional` 기본, 필요 시 Kotlin Coroutines |
 
-> 위 표는 2026-05 시점 최신 안정 버전을 정리한 것입니다. 실제 프로젝트에서는 **Spring Initializr**(`https://start.spring.io`)가 생성해주는 `build.gradle.kts`의 버전 표기를 그대로 신뢰하시면 됩니다. Spring Boot의 BOM이 관리해주므로 개별 의존성에 버전을 직접 박지 않습니다.
+> 위 표는 2026-06 시점 최신 안정 버전을 정리한 것입니다. 실제 프로젝트에서는 **Spring Initializr**(`https://start.spring.io`)가 생성해주는 `build.gradle.kts`의 버전 표기를 그대로 신뢰하시면 됩니다. Spring Boot의 BOM이 관리해주므로 개별 의존성에 버전을 직접 박지 않습니다.
 
 ## 학습 목표
 

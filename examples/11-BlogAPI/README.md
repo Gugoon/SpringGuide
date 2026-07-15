@@ -58,7 +58,7 @@ done
 set -a && source .env && set +a
 
 # 6) Gradle Wrapper 생성 (한 번만)
-gradle wrapper --gradle-version=8.10
+gradle wrapper --gradle-version=8.14.5
 
 # 7) 부팅
 ./gradlew bootRun --args='--spring.profiles.active=dev'

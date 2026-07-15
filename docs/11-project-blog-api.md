@@ -101,7 +101,7 @@ docker exec blogapi-mysql mysqladmin -u root -prootpass ping --silent
 curl https://start.spring.io/starter.tgz \
     -d type=gradle-project-kotlin \
     -d language=kotlin \
-    -d bootVersion=4.0.6 \
+    -d bootVersion=4.0.7 \
     -d javaVersion=21 \
     -d groupId=com.example \
     -d artifactId=blog-api \

@@ -20,7 +20,7 @@
 cd <프로젝트>
 
 # 1) (없다면) Gradle 설치 — SDKMAN! 권장
-sdk install gradle 8.10
+sdk install gradle 8.14.5
 # 또는 Homebrew: brew install gradle
 
 # 2) JDK 21 활성화 — 03장 참고
@@ -28,7 +28,7 @@ sdk use java 21-tem      # SDKMAN을 쓴 경우
 java -version             # openjdk 21.x.x 확인
 
 # 3) Gradle Wrapper 생성 + 실행 권한
-gradle wrapper --gradle-version=8.10
+gradle wrapper --gradle-version=8.14.5
 chmod +x gradlew
 
 # 4) 빌드 + 실행

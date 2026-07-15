@@ -60,7 +60,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-security")     // (1)
     implementation("org.springframework.boot:spring-boot-starter-flyway")
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
+    implementation("tools.jackson.module:jackson-module-kotlin")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
 
     // JJWT 0.13.0
@@ -70,7 +70,7 @@ dependencies {
 
     runtimeOnly("com.h2database:h2")
 
-    testImplementation("org.springframework.boot:spring-boot-starter-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.springframework.security:spring-security-test")     // (3)
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
@@ -816,11 +816,11 @@ curl -i -X POST http://localhost:8080/api/v1/auth/login \
 ```kotlin
 package com.example.auth.user
 
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.json.JsonMapper
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
@@ -831,7 +831,7 @@ import org.springframework.test.web.servlet.post
 @AutoConfigureMockMvc
 class AuthControllerTest(
     @Autowired val mockMvc: MockMvc,
-    @Autowired val mapper: ObjectMapper,
+    @Autowired val mapper: JsonMapper,
     @Autowired val userRepository: UserRepository,
 ) {
 

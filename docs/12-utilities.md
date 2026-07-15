@@ -6,21 +6,21 @@
 
 ---
 
-## 12.1 버전 요약표 (2026-05 기준)
+## 12.1 버전 요약표 (2026-06-10 기준)
 
 | 항목 | 좌표 | 버전 | 비고 |
 |------|------|------|------|
-| Spring Boot | `org.springframework.boot:spring-boot-starter-*` | 4.0.6 | OSS 지원 ~2026-12-31 |
+| Spring Boot | `org.springframework.boot:spring-boot-starter-*` | 4.0.7 | OSS 지원 ~2026-12-31 |
 | Spring Framework | `org.springframework:spring-*` | 7.0.7+ | Spring Boot 4가 동봉 |
 | Spring Security | `org.springframework.security:*` | 7.0.x | Spring Boot 4 BOM |
 | Spring Data JPA | `org.springframework.data:spring-data-jpa` | 4.0.x | Hibernate 7.2.x |
 | Kotlin | `org.jetbrains.kotlin:*` | 2.2.21 | Spring Boot 4 baseline |
 | Jackson | `tools.jackson.*` (3.x), 어노테이션은 `com.fasterxml.jackson.annotation` 그대로 | 3.x | Spring Boot 4 기본 |
 | JJWT | `io.jsonwebtoken:jjwt-api/-impl/-jackson` | 0.13.0 | 0.12 미만 비호환 |
-| Flyway starter | `org.springframework.boot:spring-boot-starter-flyway` | 4.0.x | Spring Boot 4 필수 |
+| Flyway starter | `org.springframework.boot:spring-boot-starter-flyway` | 11.14.1 | Spring Boot 4.0.x가 관리 |
 | Flyway PostgreSQL | `org.flywaydb:flyway-database-postgresql` | 자동 | PostgreSQL 별도 의존성 |
 | Flyway MySQL | `org.flywaydb:flyway-mysql` | 자동 | MySQL 별도 의존성 |
-| springdoc-openapi | `org.springdoc:springdoc-openapi-starter-webmvc-ui` | **2.8.17** | OpenAPI 3.1 |
+| springdoc-openapi | `org.springdoc:springdoc-openapi-starter-webmvc-ui` | **3.0.3** | OpenAPI 3.1 (Boot 4 / Framework 7용) |
 | AWS SDK v2 | `software.amazon.awssdk:bom` | **2.44.1** | BOM으로 관리 |
 | Spring Cloud AWS | `io.awspring.cloud:spring-cloud-aws-dependencies` | 3.x | Spring Boot 통합 |
 | Bucket4j | `com.bucket4j:bucket4j-core` / `bucket4j-redis` | 8.x | Rate limiting |
@@ -324,7 +324,7 @@ class RateLimitFilter : OncePerRequestFilter() {
         if (bucket.tryConsume(1)) {
             chain.doFilter(req, res)
         } else {
-            res.status = HttpServletResponse.SC_TOO_MANY_REQUESTS
+            res.status = 429   // jakarta.servlet의 HttpServletResponse에는 SC_TOO_MANY_REQUESTS 상수가 없음 (HttpStatus.TOO_MANY_REQUESTS.value()도 가능)
             res.writer.write("""{"title":"Too Many Requests","status":429}""")
         }
     }
@@ -348,7 +348,7 @@ class RateLimitFilter : OncePerRequestFilter() {
 ### 12.6.1 의존성
 
 ```kotlin
-implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.17")
+implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.3")
 ```
 
 이 한 줄로 끝납니다. 추가 설정 없이도:
@@ -742,7 +742,7 @@ class UserControllerTest(@Autowired val mockMvc: MockMvc) {
 - Spring Boot 자체에 비밀번호 해싱·검증·캐시·스케줄러·Actuator가 전부 들어있다. `starter`만 추가하면 끝.
 - 외부 라이브러리도 **Initializr**가 거의 모두 자동 추가해주므로 직접 좌표를 외울 일은 적다.
 - 운영 가시성: **Actuator + Micrometer + OpenTelemetry**가 표준 조합.
-- API 문서: **springdoc-openapi 2.8.17** 한 줄로 OpenAPI 3.1 + Swagger UI 자동.
+- API 문서: **springdoc-openapi 3.0.3** 한 줄로 OpenAPI 3.1 + Swagger UI 자동.
 - HTTP 클라이언트: **`@HttpExchange`** 인터페이스로 Retrofit 같은 선언적 클라이언트.
 - AWS: **Spring Cloud AWS 3.x** 또는 AWS SDK v2 직접.
 - 분산 환경: Redis(Cache·Session·PubSub) + Bucket4j(Rate limit) + ShedLock(Scheduled).

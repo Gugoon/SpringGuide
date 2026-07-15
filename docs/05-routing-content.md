@@ -66,7 +66,7 @@ class UserController {
 
 ### 5.1.4 슬래시 끝 처리
 
-Spring Boot 3.0부터 trailing slash 매칭이 **기본 비활성화**입니다. 즉 `/users`와 `/users/`는 서로 다른 경로로 취급됩니다(이전 버전은 자동 매칭). 호환성이 필요하면 `WebMvcConfigurer`에서 명시적으로 활성화하지만, 권장 패턴은 **하나로 통일**해서 사용하는 것입니다.
+Spring Boot 3.0부터 trailing slash 매칭이 **기본 비활성화**입니다. 즉 `/users`와 `/users/`는 서로 다른 경로로 취급됩니다(이전 버전은 자동 매칭). Spring Boot 4(Framework 7)에서는 이 옵션 자체가 제거되어 `WebMvcConfigurer`로 다시 켤 수 없습니다. 호환성이 꼭 필요하면 `UrlHandlerFilter` 빈으로 처리하고(`UrlHandlerFilter.trailingSlashHandler("/**").wrapRequest().build()`), 권장 패턴은 경로를 **하나로 통일**해서 사용하는 것입니다.
 
 ---
 
@@ -382,16 +382,19 @@ data class UserResponse(
 
 ### 5.7.1 날짜 포맷
 
-기본 Jackson 설정으로 `Instant`/`LocalDateTime` 등 `java.time`은 ISO 8601 문자열로 직렬화됩니다(`2026-05-05T09:00:00Z`). 이를 변경하고 싶다면 `application.yml`에서:
+기본 Jackson 설정으로 `Instant`/`LocalDateTime` 등 `java.time`은 ISO 8601 문자열로 직렬화됩니다(`2026-05-05T09:00:00Z`). 관련 `application.yml` 설정:
 
 ```yaml
 spring:
   jackson:
-    date-format: yyyy-MM-dd HH:mm:ss
+    date-format: yyyy-MM-dd HH:mm:ss   # java.util.Date/Calendar 에만 적용됨 (java.time 에는 영향 없음)
     time-zone: Asia/Seoul
-    serialization:
-      write-dates-as-timestamps: false        # 기본 false (ISO 문자열). true면 epoch 정수
+    datatype:
+      datetime:
+        write-dates-as-timestamps: false   # 기본 false (ISO 문자열). true면 epoch 정수
 ```
+
+> **주의**: `spring.jackson.date-format`은 레거시 `java.util.Date`/`Calendar` 직렬화에만 적용됩니다. `Instant`/`LocalDateTime`/`LocalDate` 같은 `java.time` 타입은 `DateTimeFormatter` 기반으로 직렬화되어 이 속성의 영향을 받지 않습니다. `java.time` 타입의 출력 포맷을 바꾸려면 아래의 필드별 `@JsonFormat`(또는 커스텀 직렬화기)을 사용하세요. 또한 Spring Boot 4(Jackson 3)에서는 `write-dates-as-timestamps`가 `spring.jackson.datatype.datetime.*` 아래로 이동했습니다(옛 `spring.jackson.serialization.write-dates-as-timestamps`는 기동 시 바인딩 오류를 냅니다).
 
 특정 필드만 다른 포맷이 필요하면 어노테이션:
 
@@ -460,8 +463,9 @@ class JacksonConfig {
     fun jsonMapper(): tools.jackson.databind.json.JsonMapper =
         tools.jackson.databind.json.JsonMapper.builder()
             .addModule(tools.jackson.module.kotlin.kotlinModule())
-            .addModule(tools.jackson.datatype.jsr310.JavaTimeModule())
-            .configure(tools.jackson.databind.SerializationFeature.WRITE_DATES_AS_TIMESTAMPS, false)
+            // Jackson 3부터 java.time 지원(옛 jackson-datatype-jsr310)이 jackson-databind에 내장되어 별도 모듈 등록이 필요 없습니다.
+            // WRITE_DATES_AS_TIMESTAMPS는 SerializationFeature에서 DateTimeFeature로 이동했고, 기본값이 이미 false(ISO)라 아래 줄은 생략해도 됩니다.
+            .configure(tools.jackson.databind.cfg.DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS, false)
             .build()
 }
 ```

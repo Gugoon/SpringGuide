@@ -18,7 +18,7 @@
 | **JPA** | `jakarta.persistence.*` 표준 인터페이스 | Entity·Query API·트랜잭션 명세 |
 | **Hibernate** | 7.2.x (Spring Boot 4.0 동봉) | JPA 구현체 + JPA를 넘어선 추가 기능 |
 | **Spring Data JPA** | 4.0.x (Spring Boot 4.0 동봉) | 리포지토리 자동 구현, 페이지네이션, 메서드 이름 기반 쿼리 |
-| **HikariCP** | 5.x (Spring Boot 동봉) | 커넥션 풀(기본) |
+| **HikariCP** | 7.x (Spring Boot 4.0 동봉) | 커넥션 풀(기본) |
 
 ### 6.1.1 무엇을 해주는가
 
@@ -74,15 +74,23 @@ plugins {
     kotlin("jvm") version "2.2.21"
     kotlin("plugin.spring") version "2.2.21"
     kotlin("plugin.jpa") version "2.2.21"                    // (1) 신규 — JPA 엔티티에 no-arg 생성자
-    id("org.springframework.boot") version "4.0.6"
+    id("org.springframework.boot") version "4.0.7"
     id("io.spring.dependency-management") version "1.1.7"
+}
+
+// kotlin("plugin.jpa")는 no-arg 생성자만 추가할 뿐 엔티티를 open으로 만들지 않는다.
+// Hibernate가 to-one 지연 로딩용 프록시를 만들려면 @Entity 등이 open이어야 하므로 직접 등록.
+allOpen {
+    annotation("jakarta.persistence.Entity")
+    annotation("jakarta.persistence.MappedSuperclass")
+    annotation("jakarta.persistence.Embeddable")
 }
 
 dependencies {
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")    // (2) 신규
     implementation("org.springframework.boot:spring-boot-starter-validation")
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
+    implementation("tools.jackson.module:jackson-module-kotlin")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
 
     // 마이그레이션 (선택)
@@ -105,7 +113,7 @@ dependencies {
   - `@Entity`
   - `@Embeddable`
   - `@MappedSuperclass`
-  - 위 플러그인은 내부적으로 `kotlin("plugin.spring")`(allopen)와 짝을 이뤄, entity가 자동으로 `open`이 되도록도 처리합니다(lazy 프록시 호환).
+  - 단, 이 플러그인은 **no-arg 생성자만** 추가할 뿐 클래스를 `open`으로 만들지 않습니다. `kotlin("plugin.spring")`(allopen의 'spring' 프리셋)도 `@Component`/`@Service`/`@Transactional` 같은 **Spring 스테레오타입만** open으로 열 뿐 `@Entity`는 건드리지 않습니다. 따라서 Hibernate의 to-one lazy 프록시가 동작하려면 위 build 스크립트처럼 `allOpen { annotation("jakarta.persistence.Entity") ... }` 블록을 **직접** 추가해 `@Entity`/`@MappedSuperclass`/`@Embeddable`을 open으로 열어야 합니다.
 
 **(2) `spring-boot-starter-data-jpa`** — JPA + Hibernate + Spring Data JPA + HikariCP를 한 번에. 의존성 그래프에 200+ 라이브러리가 트랜지티브로 포함되지만 BOM이 모든 버전을 관리.
 
@@ -177,7 +185,9 @@ Caused by: org.hibernate.InstantiationException: No default constructor for enti
 
 ### 6.3.4 함정 ④ — Lazy 프록시와 `final`
 
-`@OneToMany(fetch = FetchType.LAZY)` 관계는 Hibernate가 **CGLIB 프록시**를 만들어 끼워둡니다. 이때 클래스가 `final`이면 프록시를 못 만듭니다. `kotlin("plugin.spring")`(또는 `plugin.jpa`)이 자동으로 `open` 처리해주지만, 명시적으로 `final` 키워드를 박으면 깨집니다.
+to-one 지연 로딩(`@ManyToOne`/`@OneToOne`의 `fetch = FetchType.LAZY`)은 Hibernate가 엔티티의 **서브클래스 프록시**(Hibernate 5.3부터 CGLIB이 아닌 **ByteBuddy**로 생성)를 만들어 끼워둡니다. 이때 엔티티 클래스가 `final`이면 서브클래스를 못 만들어 프록시가 실패합니다. 반면 `@OneToMany`/`@ManyToMany` 같은 컬렉션은 서브클래스 프록시가 아니라 `PersistentBag`/`PersistentSet` 등 **지연 컬렉션 래퍼**로 처리되므로 `open`과 무관합니다.
+
+Kotlin 클래스는 기본 `final`이고, `kotlin("plugin.jpa")`(no-arg 생성자만 추가)도 `kotlin("plugin.spring")`(Spring 스테레오타입만 open)도 `@Entity`를 열어주지 않습니다. 따라서 6.2의 build 스크립트처럼 `allOpen { annotation("jakarta.persistence.Entity") ... }`를 직접 등록해야 엔티티가 `open`이 되어 to-one lazy 프록시가 정상 동작합니다.
 
 ### 6.3.5 함정 ⑤ — `nullable` 처리
 
@@ -521,14 +531,16 @@ CREATE TABLE users (
     email       VARCHAR(320) NOT NULL UNIQUE,
     name        VARCHAR(100) NOT NULL,
     status      VARCHAR(20)  NOT NULL DEFAULT 'ACTIVE',
-    created_at  TIMESTAMP    NOT NULL DEFAULT NOW(),
-    updated_at  TIMESTAMP    NOT NULL DEFAULT NOW()
+    created_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    updated_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX idx_users_status ON users(status);
 ```
 
 > H2 / MySQL / PostgreSQL의 SQL 문법이 미묘하게 다릅니다. Flyway는 dialect별 SQL을 지원하지만, 본 가이드는 학습용으로 **PostgreSQL 문법**을 기준으로 작성하고 H2는 MySQL/PostgreSQL 호환 모드(`MODE=PostgreSQL`)로 운용합니다.
+>
+> **`TIMESTAMPTZ`를 쓰는 이유**: 엔티티의 `createdAt`/`updatedAt`을 `java.time.Instant`로 매핑하면 Hibernate ORM 6.2+/7.x는 이를 `SqlTypes.TIMESTAMP_UTC`로 처리하고, `PostgreSQLDialect`가 이를 `timestamp with time zone`(=`timestamptz`)으로 렌더링합니다. 마이그레이션에서 시간대 없는 `TIMESTAMP`를 쓰면 `ddl-auto: validate`가 "found [timestamp], but expecting [timestamptz]"로 시작에 실패합니다.
 
 ### 6.7.4 application.yml에서 Flyway 활성화
 
@@ -670,6 +682,31 @@ curl "http://localhost:8080/users?page=1&size=20&sort=createdAt,desc"
 
 응답:
 
+기본 응답(평탄한 `PageImpl` 형식):
+
+```json
+{
+    "content": [{...}, {...}],
+    "pageable": { "pageNumber": 1, "pageSize": 20, ... },
+    "totalElements": 142,
+    "totalPages": 8,
+    "number": 1,
+    "size": 20
+}
+```
+
+> **주의**: Spring Data Commons 4.0.x에서도 페이지 직렬화 기본값은 여전히 `DIRECT`입니다(`spring.data.web.pageable.serialization-mode` 기본값 `direct`). 즉 `Page`를 그대로 반환하면 위처럼 3.x와 동일한 **평탄한 `PageImpl` JSON**이 나가고, 부팅 시 안정성 경고(WARN) 로그가 함께 찍힙니다. 안정적인 형식을 원하면 아래처럼 명시적으로 활성화하세요.
+
+```yaml
+spring:
+  data:
+    web:
+      pageable:
+        serialization-mode: via-dto   # 또는 @EnableSpringDataWebSupport(pageSerializationMode = VIA_DTO)
+```
+
+이렇게 하면 `totalElements`/`totalPages` 등이 `page` 객체로 묶인 안정 형식(`PagedModel`)이 나갑니다.
+
 ```json
 {
     "content": [{...}, {...}],
@@ -682,7 +719,7 @@ curl "http://localhost:8080/users?page=1&size=20&sort=createdAt,desc"
 }
 ```
 
-> Spring Data 4.x의 `Page` JSON 형식은 위처럼 `page` 필드가 통합되어 있습니다(이전 3.x는 `pageable`, `totalPages` 등 평탄하게 노출). 클라이언트와 형식 약속이 필요하면 응답 DTO로 한 번 더 감싸세요.
+> 클라이언트와 형식 약속이 필요하면 응답 DTO로 한 번 더 감싸는 것도 방법입니다.
 
 ---
 
@@ -754,7 +791,7 @@ class UserService(private val repository: UserRepository) {
 핵심 포인트:
 - 클래스에 `@Transactional(readOnly = true)`을 두면 모든 public 메서드가 read-only 트랜잭션
 - 쓰기 메서드만 메서드 단위로 `@Transactional`을 다시 붙여 read-only를 해제 (Hibernate가 dirty checking을 더 가볍게 처리)
-- `RuntimeException` 발생 시 자동 롤백. `Throwable`/체크 예외는 기본 롤백 안 함 — `@Transactional(rollbackFor = [Exception::class])`로 강제 가능 (Kotlin에서는 사실상 모든 예외가 RuntimeException이라 신경 안 써도 됨)
+- `RuntimeException`(및 `Error`) 발생 시에만 자동 롤백. 체크 예외는 기본적으로 롤백하지 않음 — `@Transactional(rollbackFor = [Exception::class])`로 강제 가능. **주의**: Kotlin은 checked exception을 컴파일 타임에 강제하지 않을 뿐, 예외 클래스의 Java 계층은 그대로입니다. `IOException`·`SQLException` 등은 여전히 `RuntimeException`이 아니므로 기본 설정에서는 **롤백되지 않고 트랜잭션이 커밋**됩니다. 이런 예외를 던질 수 있는 메서드라면 반드시 `rollbackFor`를 명시하세요.
 
 ### 6.10.2 전파(Propagation)
 

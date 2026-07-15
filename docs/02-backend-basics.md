@@ -459,7 +459,7 @@ fun findByEmail(@Param("email") email: String): User?
 
 ACID 속성: Atomicity(원자성), Consistency(일관성), Isolation(격리성), Durability(지속성).
 
-Spring은 `@Transactional` 어노테이션으로 트랜잭션을 메서드 단위에 선언합니다. 메서드가 정상 종료되면 커밋, **`RuntimeException`** 이 던져지면 자동 롤백입니다(체크 예외는 기본적으로 롤백되지 않으니 주의 — Kotlin은 모든 예외가 RuntimeException 이라 사실상 문제없음).
+Spring은 `@Transactional` 어노테이션으로 트랜잭션을 메서드 단위에 선언합니다. 메서드가 정상 종료되면 커밋, **`RuntimeException`** 이나 `Error`가 던져지면 자동 롤백입니다. Kotlin에는 체크 예외 개념이 없지만 예외 클래스 계층은 Java와 동일하므로, `IOException` 같은 (Java 기준) 체크 예외를 던지면 롤백되지 않습니다. 모든 예외에서 롤백하려면 `@Transactional(rollbackFor = [Exception::class])`를 사용하세요.
 
 ```kotlin
 @Service
@@ -788,14 +788,14 @@ Spring Boot는 **Spring Boot Actuator**라는 모듈을 통해 `/actuator/health
 
 | 용어 | 설명 | Spring 도구 |
 |------|------|-------------|
-| 단위 테스트(Unit Test) | 함수/클래스 단위 | JUnit 5 + MockK / Mockito |
+| 단위 테스트(Unit Test) | 함수/클래스 단위 | JUnit 6 + MockK / Mockito |
 | 슬라이스 테스트 | Spring MVC, JPA 등 일부 계층만 띄움 | `@WebMvcTest`, `@DataJpaTest` |
 | 통합 테스트(Integration Test) | 여러 컴포넌트 결합 (예: 실제 DB 포함) | `@SpringBootTest` + Testcontainers |
 | E2E(End-to-End) | 실제 API를 HTTP로 호출 | `@SpringBootTest(webEnvironment = RANDOM_PORT)` + `TestRestTemplate`/`WebTestClient` |
 | 픽스처(Fixture) | 테스트용 준비 데이터 | `@Sql`, `@BeforeEach` |
 | 모킹(Mock) | 실제 의존성을 가짜로 대체 | **`@MockitoBean`**(Spring Boot 4부터 표준; 구 `@MockBean`은 4.0에서 제거), MockK |
 
-Spring Boot는 `spring-boot-starter-test`로 JUnit 5, AssertJ, Mockito, MockMvc 등을 한 번에 가져옵니다. 종합 예제(10·11장)에서 통합 테스트 작성을 다룹니다.
+Spring Boot는 `spring-boot-starter-test`로 JUnit 6, AssertJ, Mockito 등을 한 번에 가져옵니다(Boot 4.0.x는 junit-jupiter 6.0.x를 관리하며, API는 JUnit 5와 거의 호환됩니다. JUnit 4 vintage 지원은 더 이상 전이 의존성으로 포함되지 않습니다). 종합 예제(10·11장)에서 통합 테스트 작성을 다룹니다.
 
 ## 2.21 자주 혼동되는 용어 짝
 

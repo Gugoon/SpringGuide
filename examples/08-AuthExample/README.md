@@ -36,7 +36,7 @@
 # JWT 시크릿 생성
 export JWT_SECRET=$(openssl rand -base64 32)
 
-gradle wrapper --gradle-version=8.10
+gradle wrapper --gradle-version=8.14.5
 ./gradlew bootRun
 ```
 

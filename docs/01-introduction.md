@@ -14,7 +14,7 @@
 - 공식 사이트: https://spring.io/projects/spring-boot
 - GitHub: https://github.com/spring-projects/spring-boot
 - 최초 공개: 2014년 (Spring Framework 자체는 2003년)
-- 최신 메이저 버전: Spring Boot 4.0 (현재 사용 중인 안정 버전, 2026-05 기준 4.0.6)
+- 최신 메이저 버전: Spring Boot 4.0 (이 가이드가 기준으로 삼는 안정 버전, 2026-06 기준 4.0.x 라인 최신 패치는 4.0.7). 참고로 최신 마이너 4.1.0은 2026-06-10 GA로 출시됨
 - 라이선스: Apache 2.0
 
 Spring Boot의 위치를 다른 언어의 프레임워크와 대응시키면 아래와 같습니다.
@@ -34,17 +34,18 @@ Spring Boot의 위치를 다른 언어의 프레임워크와 대응시키면 아
 
 Spring Boot 하나만으로도 다음이 모두 포함됩니다.
 
-- **HTTP 서버**: 내장 Tomcat / Jetty / Undertow 중 선택. 별도 WAS 설치 불필요
+- **HTTP 서버**: 내장 Tomcat / Jetty 중 선택. 별도 WAS 설치 불필요 (Undertow 지원은 Servlet 6.1 미지원으로 Spring Boot 4.0에서 제거됨)
 - **라우팅**: `@RestController` + `@GetMapping("/path")` 식의 어노테이션 라우팅
 - **요청/응답 처리**: Jackson 3 기반 JSON, Form, Multipart 자동 디코딩·인코딩
 - **의존성 주입(DI)**: 생성자 주입을 통한 IoC 컨테이너 (Spring Core)
-- **Spring Data JPA (ORM)**: H2 / MySQL / PostgreSQL / MongoDB / Redis 등 폭넓은 지원
+- **Spring Data JPA (ORM)**: H2 / MySQL / PostgreSQL 등 관계형 DB 지원
+- **Spring Data 패밀리**: MongoDB, Redis 등은 JPA가 아닌 별도 모듈(Spring Data MongoDB / Spring Data Redis)로 지원
 - **Spring Security**: 인증·인가, 폼 로그인, OAuth 2.0, JWT 등
 - **Validation**: Jakarta Bean Validation (`@NotBlank`, `@Email` 등) 표준 통합
 - **Spring Boot Actuator**: 헬스체크, 메트릭, 로그 레벨 변경 등 운영 엔드포인트 자동 제공
 - **테스팅 유틸리티**: `@SpringBootTest`, MockMvc, WebTestClient
 - **자동 설정(AutoConfiguration)**: 클래스패스에 라이브러리만 추가하면 합리적 기본 설정이 자동 적용
-- **CLI 도구**: `spring init`로 프로젝트 생성, `spring run`으로 스크립트 실행
+- **CLI 도구**: `spring init`로 프로젝트 생성 (Groovy 스크립트 실행용 `spring run`은 Spring Boot 3.0에서 제거됨)
 
 즉, **별도 라이브러리 선택으로 시간을 낭비하지 않고** 바로 백엔드를 만들 수 있습니다. "이걸 하려면 라이브러리 5개를 골라 조합해야 한다"는 Node.js 진영의 흔한 부담이 거의 없습니다.
 
@@ -193,13 +194,13 @@ ORM(Object Relational Mapper). Kotlin 엔티티 클래스를 DB 테이블에 매
 
 ## 1.6 Spring Boot 3 vs 4
 
-집필 시점(2026년 5월)의 현황입니다.
+2026년 7월 기준 현황입니다.
 
 - **Spring Boot 3.5.x**: 여전히 운영 환경에 광범위하게 쓰이는 직전 마이너. OSS 지원은 **2026년 6월 30일**까지(이후에는 상용 확장 지원만).
-- **Spring Boot 4.0.x**: 2025년 11월 GA로 출시된 현재 안정 메이저(2026-05 기준 최신은 4.0.6). **Jakarta EE 11**, **Servlet 6.1**, **JSpecify null-safety**, **Jackson 3 기본**, Spring Framework 7, Spring Security 7 기반. Java 17 최소 요건이며 Java 26까지 호환. OSS 지원은 2026년 12월 31일까지.
-- **Spring Boot 4.1**: 마일스톤 단계(`4.1.0-M4`). 정식 출시는 2026년 후반 예정.
+- **Spring Boot 4.0.x**: 2025년 11월 GA로 출시된 안정 메이저(2026-07 기준 4.0.x 라인 최신 패치는 4.0.7). **Jakarta EE 11**, **Servlet 6.1**, **JSpecify null-safety**, **Jackson 3 기본**, Spring Framework 7, Spring Security 7 기반. Java 17 최소 요건이며 Java 26까지 호환. OSS 지원은 2026년 12월 31일까지.
+- **Spring Boot 4.1**: 4.1.0이 2026-06-10 GA로 출시되어 현재 start.spring.io 기본 버전이자 최신 마이너. OSS 지원은 2027-07-31까지. (이 가이드는 4.0.x 라인을 기준으로 작성됨)
 
-**이 가이드는 Spring Boot 4.0.6 기준으로 작성되었습니다.** Spring Boot는 LTS를 별도로 지정하지 않고, 모든 마이너 버전이 동일한 12개월 OSS 지원 사이클을 갖습니다(6개월마다 새 마이너). 새 메이저로 이주할 때 핵심 개념(IoC, MVC, JPA)은 그대로 유지되므로, 4.0 학습은 미래 버전에도 거의 그대로 적용됩니다.
+**이 가이드는 Spring Boot 4.0.7 기준으로 작성되었습니다.** Spring Boot는 LTS를 별도로 지정하지 않고, 모든 마이너 버전이 동일한 12개월 OSS 지원 사이클을 갖습니다(6개월마다 새 마이너). 새 메이저로 이주할 때 핵심 개념(IoC, MVC, JPA)은 그대로 유지되므로, 4.0 학습은 미래 버전에도 거의 그대로 적용됩니다.
 
 ## 1.7 다른 백엔드 프레임워크와의 비교
 
@@ -336,7 +337,7 @@ ORM(Object Relational Mapper). Kotlin 엔티티 클래스를 DB 테이블에 매
 - Spring Boot는 Kotlin/Java로 백엔드를 만드는 **업계 표준급 프레임워크**다.
 - Android 개발에서 쓰던 Kotlin, IntelliJ, Gradle, `data class`, Coroutines가 그대로 이어진다.
 - 장점은 검증된 운영 안정성, 풍부한 생태계, 단일 언어 스택. 단점은 가파른 학습 곡선과 무거운 메모리·시작 시간.
-- 집필 시점 기준 Spring Boot 4.0.6이 안정 버전이며, 이 가이드는 4.0 기준이다.
+- 집필 시점 기준 Spring Boot 4.0.x 라인의 최신 패치는 4.0.7이며, 이 가이드는 4.0 기준이다.
 - 다음 챕터에서 백엔드의 기본 용어를 정리한 뒤, 환경 구축으로 넘어간다.
 
 ---

@@ -15,10 +15,10 @@
 
 | 구성요소 | 요구 버전 | 본 가이드 권장 |
 |----------|-----------|----------------|
-| **macOS** | 12 Monterey 이상 (IntelliJ 2026.1 기준) | macOS 14 Sonoma / **15 Sequoia (현행 최신 안정)** / 16 Tahoe(2026 후반 출시 예정) 모두 OK |
+| **macOS** | 12 Monterey 이상 (IntelliJ 2026.1 기준) | macOS 14 Sonoma / 15 Sequoia / **26 Tahoe(현행 최신 안정, 2025-09 출시)** 모두 OK (다음 메이저 macOS 27은 2026 후반 예정) |
 | **JDK** | 17 이상 (Spring Boot 4.0 최소). Spring Boot 4.0은 Java 26까지 호환 | **JDK 21 LTS** (Eclipse Temurin) |
 | **Kotlin** | 2.2 이상 (Spring Boot 4.0 baseline) | IntelliJ가 자동 관리 — 별도 설치 불필요 |
-| **Gradle** | 8.x | **Gradle Wrapper 사용 → 별도 설치 불필요** |
+| **Gradle** | 8.14 이상(8.x) 또는 9.x | **Gradle Wrapper 사용 → 별도 설치 불필요** (start.spring.io는 Wrapper 9.5.x 생성) |
 | **IntelliJ IDEA** | 2025.3 이상 (Unified Release) | **2026.1** (현행 최신) |
 | **Docker** | 최신 | **OrbStack** 또는 Docker Desktop |
 | **Git** | 2.x | macOS 기본 + Homebrew |
@@ -56,14 +56,14 @@ Spring Boot에는 **공식 LTS(Long-Term Support) 버전이 없습니다.** Java
 | 3.3 | 2024-05 | 2025-06-30 | 종료 |
 | 3.4 | 2024-11 | 2025-12-31 | 종료 |
 | **3.5** | 2025-05 | **2026-06-30 종료 예정** | OSS 지원 중이지만 종료 임박 — 신규 학습 대상 X |
-| **4.0** | **2025-11-20** | **2026-11-20** | **OSS 지원 중 — 본 가이드의 기준** |
-| 4.1 | 2026-05 후반(M4 단계) | 2027-05 예정 | 마일스톤 |
+| **4.0** | **2025-11-20** | **2026-12-31** | **OSS 지원 중 — 본 가이드의 기준** |
+| 4.1 | 2026-06-10 GA | 2027-07-31 | 최신 안정판 · 현재 start.spring.io 기본값 (본 가이드는 자료가 검증된 4.0.x 사용) |
 
 **참고:** [endoflife.date/spring-boot](https://endoflife.date/spring-boot), [HeroDevs 2026-04 정리](https://www.herodevs.com/blog-posts/spring-boot-versions-eol-dates-and-latest-releases-april-2026).
 
 ### 3.2.5 왜 이 가이드는 4.0인가
 
-1. **출시 기간이 충분하다**. 4.0.0 GA는 2025-11-20이고, 2026-05 기준으로 4.0.6까지 패치되어 안정도가 검증되었습니다.
+1. **출시 기간이 충분하다**. 4.0.0 GA는 2025-11-20이고, 2026-07 기준으로 4.0.7까지 패치되어 안정도가 검증되었습니다.
 2. **3.5는 곧 EOL**. 학습 시점부터 6주 뒤에 OSS 지원이 끝나는 버전을 골라봤자 곧 4.0으로 다시 옮겨야 합니다.
 3. **4.0의 변경점이 학습자에게 부담이 적다**. 패키지 이동(`jakarta.*`)은 이미 3.0에서 끝났고, 4.0은 Servlet 6.1 / Jackson 3 / Spring Security 7 / JSpecify 같은 내부 업그레이드 위주라 학습 코드는 거의 동일합니다.
 4. **Spring Boot 4.0은 Java 17 최소 + 26 호환**. 다양한 환경에서 동작합니다.
@@ -74,7 +74,7 @@ Spring Boot 4.0은 **Java 17 이상**이면 동작합니다(상한선은 Java 26
 
 - **가상 스레드(Virtual Threads, Project Loom)** 가 Java 21에서 정식. Spring Boot 3.2부터 통합되어 4.0에서도 적극 활용 가능.
 - **Pattern Matching**, **Record Patterns**, **Sequenced Collections** 등 Java 17~21 사이의 언어 진화가 Kotlin과 시너지가 좋음.
-- **Java 21 LTS는 2031년 9월까지 Oracle 무상 패치** 보장(Oracle Java SE Subscription 정책).
+- **Java 21 LTS**는 장기 지원 로드맵이 확립되어 있음. Oracle JDK의 무료(NFTC) 업데이트는 2026-09에 종료되고 2031년 9월까지는 Oracle **유상** Extended Support 구간이지만, 본 가이드가 표준으로 삼는 **Eclipse Temurin(Adoptium)** 배포판은 커뮤니티 차원에서 장기 무상 패치를 별도 일정으로 제공하므로 학습·운영 모두 무료로 안전하게 쓸 수 있음.
 - **Java 25**도 LTS이지만 2025-09 출시로 너무 신선해서 호환성 위험이 있어 본 가이드는 21을 권장.
 
 > **요약**: 17이 최소, 21을 권장, 25/26도 호환됩니다. **JDK 21 Eclipse Temurin**을 본 가이드의 기준으로 사용합니다.
@@ -108,18 +108,17 @@ sdk version
 # 사용 가능한 자바 배포판 확인
 sdk list java | head -50
 
-# Eclipse Temurin 21 LTS의 가장 최근 패치 설치 (식별자는 출력에서 확인)
-sdk install java 21.0.7-tem
-
-# 또는 "21-tem" 별칭으로 최신 21 LTS Temurin 설치
-sdk install java 21-tem
+# Eclipse Temurin 21 LTS의 가장 최근 패치 설치
+# (SDKMAN에는 "21-tem" 같은 메이저 버전 별칭이 없습니다.
+#  반드시 위 `sdk list java` 출력에 표시된 정확한 식별자를 쓰세요 — 패치 번호는 수시로 바뀝니다.)
+sdk install java 21.0.11-tem
 
 # 기본 JDK로 지정
-sdk default java 21-tem
+sdk default java 21.0.11-tem
 
 # 동작 확인
 java -version
-# 예상 출력 예: openjdk version "21.0.x" 2025-xx-xx LTS  Temurin-21.0.x+...
+# 예상 출력 예: openjdk version "21.0.11" 2026-04-15 LTS  Temurin-21.0.11+10
 ```
 
 **프로젝트별 JDK 고정 (선택):**
@@ -127,7 +126,7 @@ java -version
 프로젝트 루트에 `.sdkmanrc` 파일을 두면 그 디렉토리에 들어갈 때 자동으로 그 JDK가 활성화됩니다.
 
 ```bash
-echo "java=21-tem" > .sdkmanrc
+echo "java=21.0.11-tem" > .sdkmanrc
 sdk env install   # 누락된 SDK 자동 설치
 ```
 
@@ -154,7 +153,7 @@ brew install --cask temurin@21
 
 # 동작 확인
 java -version
-# 예상 출력: openjdk version "21.0.x" 2025-xx-xx LTS
+# 예상 출력: openjdk version "21.0.11" 2026-04-15 LTS
 which java
 # 예상 출력: /Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home/bin/java
 ```
@@ -171,7 +170,7 @@ export JAVA_HOME=$(/usr/libexec/java_home -v 21)
 export PATH="$JAVA_HOME/bin:$PATH"
 ```
 
-> **SDKMAN!을 쓰면 위 작업이 필요 없습니다.** `sdk default java 21-tem` 한 번이면 SDKMAN이 자동으로 `JAVA_HOME`과 `PATH`를 관리합니다.
+> **SDKMAN!을 쓰면 위 작업이 필요 없습니다.** `sdk default java 21.0.11-tem` 한 번이면 SDKMAN이 자동으로 `JAVA_HOME`과 `PATH`를 관리합니다.
 
 ---
 
@@ -222,7 +221,7 @@ brew install --cask intellij-idea
    - Gradle
    - Database (커넥션·스키마 뷰어·SQL 언어 지원이 무료 제공. 단, 통합 데이터 도구·SQL Console 일부는 Ultimate 구독 필요)
 2. **Settings → Build, Execution, Deployment → Build Tools → Gradle**:
-   - Gradle JVM이 `Project SDK` 또는 `21-tem`인지 확인
+   - Gradle JVM이 `Project SDK` 또는 `21.0.11-tem`(SDKMAN 설치본)인지 확인
 3. **Settings → Editor → File Encodings**: 모든 항목이 `UTF-8`인지 확인 (한글 주석·문자열이 깨지지 않도록)
 
 ### 3.4.4 라이선스(선택)
@@ -361,7 +360,7 @@ mysql --version
 curl https://start.spring.io/starter.zip \
   -d type=gradle-project-kotlin \
   -d language=kotlin \
-  -d bootVersion=4.0.6 \
+  -d bootVersion=4.0.7 \
   -d javaVersion=21 \
   -d groupId=com.example \
   -d artifactId=hello-spring \
@@ -377,7 +376,7 @@ cd hello-spring
 
 ```bash
 spring init --type=gradle-project-kotlin --language=kotlin \
-  --boot-version=4.0.6 --java-version=21 \
+  --boot-version=4.0.7 --java-version=21 \
   --group-id=com.example --artifact-id=hello-spring \
   --package-name=com.example.hellospring \
   --dependencies=web hello-spring
@@ -404,7 +403,7 @@ cd hello-spring
  \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
   '  |____| .__|_| |_|_| |_\__, | / / / /
  =========|_|==============|___/=/_/_/_/
- :: Spring Boot ::               (v4.0.6)
+ :: Spring Boot ::               (v4.0.7)
 ...
 ... Tomcat started on port 8080 (http)
 ... Started HelloSpringApplication in 1.234 seconds
@@ -475,7 +474,7 @@ chmod +x ./gradlew
 
 ### 3.11.4 IntelliJ가 Project SDK를 찾지 못함
 
-`File → Project Structure → Project → SDK`에서 `21-tem` 또는 `temurin-21`을 선택. 목록에 없으면 `Add SDK → JDK → /Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home` 또는 `~/.sdkman/candidates/java/current`를 추가.
+`File → Project Structure → Project → SDK`에서 `21.0.11-tem`(SDKMAN 설치본) 또는 `temurin-21`을 선택. 목록에 없으면 `Add SDK → JDK → /Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home` 또는 `~/.sdkman/candidates/java/current`를 추가.
 
 ### 3.11.5 Spring Boot 4.0 프로젝트가 Java 17에서만 빌드되고 21로 안 바뀜
 
@@ -500,7 +499,7 @@ Gradle 첫 실행은 ~150 MB의 분배 파일을 받아오므로 회선 상태�
 - **JDK 21 LTS Eclipse Temurin**을 SDKMAN!(권장) 또는 Homebrew로 설치한다.
 - **IntelliJ IDEA 2026.1**은 Community/Ultimate 통합 후 Spring Boot 마법사·DB 도구가 무료 제공된다. 학습용은 무료 사용분으로 충분.
 - **Docker는 OrbStack** 권장. 표준 docker CLI와 100% 호환.
-- **Spring Boot는 LTS가 없고**, 6개월 마이너 + 12개월 OSS 지원. 본 가이드는 **4.0.6**(2026-04 출시) 기준.
+- **Spring Boot는 LTS가 없고**, 6개월 마이너 + 12개월 OSS 지원. 본 가이드는 **4.0.7**(2026-06 출시) 기준.
 - 빈 프로젝트가 `./gradlew bootRun`으로 8080 포트에서 뜨면 설치 검증 완료.
 
 ---
